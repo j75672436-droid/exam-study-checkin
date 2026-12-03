@@ -153,7 +153,7 @@ function defaultTasks(date){
  return t;
 }
 function getTasks(date){
- const base=defaultTasks(date).map(x=>{
+ const base=defaultTasks(date).filter(x=>!(state.edits[date+"|"+x.id]&&state.edits[date+"|"+x.id].text==="")).map(x=>{
   const key=date+"|"+x.id,edited=state.edits[key];
   return {...x,text:edited&&edited.text!==undefined?edited.text:x.text,done:!!(state.checks[date]&&state.checks[date][x.id])};
  });
