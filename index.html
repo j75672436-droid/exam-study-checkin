@@ -64,6 +64,7 @@
   .addrow { flex-wrap: wrap; }
   .addrow input { flex-basis: 100%; }
 }
+.course-controls { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -137,9 +138,9 @@
     </section>
     <section id="coursesView" class="hidden">
       <div class="card">
-        <div class="mini-head"><div><h2>九门课程 · 学习进度</h2><div class="sub">手动更新已完成数量，进度会自动保存</div></div><span class="pill">可随时调整</span></div>
+        <div class="mini-head"><div><h2>九门课程 · 学习进度</h2><div class="sub">勾选视频、PPT 或作业任务后，进度会自动更新</div></div><span class="pill">可随时调整</span></div>
         <div class="course-grid" id="courseGrid"></div>
-        <div class="note">视频和PPT目标数量来自你提供的复习计划。其他课程暂未设定具体数量，你可以自行填写目标；这里的进度记录与每日任务打卡相互独立。</div>
+        <div class="note">视频和PPT目标数量来自你提供的复习计划。补记用于记录清单之外完成的内容。原有手动记录计为补记，可在课程卡片中调整。</div>
       </div>
       <div class="card" style="margin-top:16px">
         <h2>数据备份</h2><div class="sub">打卡数据保存在当前浏览器中。更换设备或浏览器前，建议导出备份。</div>
@@ -327,7 +328,40 @@ function toggleTask(date,id){if(!state.checks[date])state.checks[date]={};state.
 function editTask(date,task){const value=prompt("修改任务名称：",task.text);if(value===null)return;const text=value.trim();if(!text)return showToast("任务名称不能为空");if(task.custom){const arr=state.custom[date]||[];const found=arr.find(x=>x.id===task.id);if(found)found.text=text;}else{state.edits[date+"|"+task.id]={text:text};}save();renderAll();showToast("任务已更新");}
 function deleteTask(date,task){if(!confirm("确定删除这项任务吗？"))return;if(task.custom){state.custom[date]=(state.custom[date]||[]).filter(x=>x.id!==task.id);if(state.checks[date])delete state.checks[date][task.id];}else{state.edits[date+"|"+task.id]={text:""};state.checks[date]=state.checks[date]||{};state.checks[date][task.id]=true;}save();renderAll();}
 function addTask(){const input=$("newTask"),text=input.value.trim();if(!text){showToast("先写下任务内容");input.focus();return;}const cat=$("newCategory").value,id="custom-"+Date.now();state.custom[selected]=state.custom[selected]||[];state.custom[selected].push({id:id,text:text,category:cat,custom:true});save();input.value="";renderAll();showToast("已添加到今天的任务");}
-function renderMiniCourses(){const el=$("miniCourses");el.innerHTML="";state.courses.slice(0,5).forEach(c=>{const row=document.createElement("div");row.className="course-mini";const left=document.createElement("div");left.innerHTML="<b>"+escapeHtml(c.name)+"</b><br><span>"+c.current+" / "+(c.target||"未设目标")+"</span>";const right=document.createElement("span");right.textContent=c.target?Math.round(c.current/c.target*100)+"%":"待设置";row.append(left,right);el.appendChild(row);});}
+const progressRules = [
+ ["calculus", /^微积分：第\d+个视频/],
+ ["probability", /^概率论(?:最后)?(\d+)个视频/],
+ ["statistics", /^统计学(?:最后)?(\d+)个视频/],
+ ["macro", /^宏观经济学(?:最后)?(\d+)个视频/],
+ ["macroPpt", /^宏观PPT\s*(?:最后)?(\d+)份/],
+ ["information", /^信息经济学PPT\s*(?:最后)?(\d+)份/],
+ ["statPages", /^统计学作业(?:最后)?(\d+)页/]
+];
+function checklistProgress() {
+ const totals = {};
+ reviewPlan.forEach((tasks, day) => {
+  const date = dateObj(START);
+  date.setDate(date.getDate() + day);
+  const key = iso(date);
+  if (!state.checks[key]) return;
+  tasks.forEach((text, index) => {
+   const id = "plan-2026-" + (index + 1);
+   if (!state.checks[key][id] || state.edits[key + "|" + id]?.text === "") return;
+   for (const [courseId, pattern] of progressRules) {
+    const match = text.match(pattern);
+    if (match) {
+     totals[courseId] = (totals[courseId] || 0) + Number(match[1] || 1);
+     break;
+    }
+   }
+  });
+ });
+ return totals;
+}
+function progressPercent(current, target) {
+ return target ? clamp(Math.round(current / target * 100), 0, 100) : 0;
+}
+function renderMiniCourses(){const linked=checklistProgress();const el=$("miniCourses");el.innerHTML="";state.courses.slice(0,5).forEach(c=>{const current=c.current+(linked[c.id]||0);const row=document.createElement("div");row.className="course-mini";const left=document.createElement("div");left.innerHTML="<b>"+escapeHtml(c.name)+"</b><br><span>"+current+" / "+(c.target||"未设目标")+"</span>";const right=document.createElement("span");right.textContent=c.target?progressPercent(current,c.target)+"%":"待设置";row.append(left,right);el.appendChild(row);});}
 function renderCalendar(){
  const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
  $("calendarTitle").textContent=y+"年"+(m+1)+"月";
@@ -348,18 +382,23 @@ function renderCalendar(){
 }
 function renderCourses(){
  const grid=$("courseGrid");grid.innerHTML="";
- state.courses.forEach((c,index)=>{
-  const pct=c.target?clamp(Math.round(c.current/c.target*100),0,100):0,card=document.createElement("div");card.className="course-card";
+ const linked=checklistProgress();
+ state.courses.forEach(c=>{
+  const checked=linked[c.id]||0,current=c.current+checked;
+  const pct=progressPercent(current,c.target),card=document.createElement("div");card.className="course-card";
   const title=document.createElement("h3");title.textContent=c.name;
   const meta=document.createElement("div");meta.className="meta";meta.textContent=c.unit+" · "+(c.target?("目标 "+c.target):"尚未设置目标");
   const bar=document.createElement("div");bar.className="course-progress";const fill=document.createElement("span");fill.style.width=pct+"%";bar.appendChild(fill);
   const controls=document.createElement("div");controls.className="course-controls";
-  const numbers=document.createElement("span");numbers.style.fontSize="12px";numbers.style.color="var(--muted)";numbers.textContent=c.current+" / "+(c.target||"—")+" · "+pct+"%";
-  const input=document.createElement("input");input.type="number";input.min="0";input.max="9999";input.value=c.current;input.title="已完成数量";input.setAttribute("aria-label",c.name+"已完成数量");input.addEventListener("change",()=>{c.current=clamp(parseInt(input.value||"0",10),0,9999);save();renderCourses();renderMiniCourses();});
+  const numbers=document.createElement("span");numbers.style.fontSize="12px";numbers.style.color="var(--muted)";numbers.textContent=current+" / "+(c.target||"—")+" · "+pct+"%";
+  const breakdown=document.createElement("div");breakdown.className="meta";
+  breakdown.textContent="打卡 "+checked+" · 补记 "+c.current;
+  const input=document.createElement("input");input.type="number";input.min="0";input.max="9999";input.value=c.current;input.title="手动补记数量";input.setAttribute("aria-label",c.name+"手动补记数量");input.addEventListener("change",()=>{c.current=clamp(parseInt(input.value||"0",10),0,9999);save();renderCourses();renderMiniCourses();});
   const target=document.createElement("input");target.type="number";target.min="0";target.max="9999";target.value=c.target;target.title="目标数量";target.setAttribute("aria-label",c.name+"目标数量");target.addEventListener("change",()=>{c.target=clamp(parseInt(target.value||"0",10),0,9999);save();renderCourses();renderMiniCourses();});
-  const plus=document.createElement("button");plus.className="plus";plus.textContent="+1";plus.addEventListener("click",()=>{c.current=Math.min(9999,c.current+1);save();renderCourses();renderMiniCourses();});
+  const plus=document.createElement("button");plus.className="plus";plus.textContent="补记 +1";plus.addEventListener("click",()=>{c.current=Math.min(9999,c.current+1);save();renderCourses();renderMiniCourses();});
   const nums=document.createElement("div");nums.style.display="flex";nums.style.gap="5px";nums.append(input,document.createTextNode("/"),target);
-  controls.append(numbers,nums,plus);card.append(title,meta,bar,controls);grid.appendChild(card);
+  const counts=document.createElement("div");counts.append(numbers,breakdown);
+  controls.append(counts,nums,plus);card.append(title,meta,bar,controls);grid.appendChild(card);
  });
 }
 function setTab(tab){
