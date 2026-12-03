@@ -4,6 +4,8 @@
 
 ## 功能
 
+- 每日名言：按设备的本地日期轮换，附作者和原文出处
+
 - 今日任务：勾选完成、添加、编辑和删除任务
 - 复习日历：查看每天的完成情况并切换日期
 - 课程进度：记录视频、PPT、作业页数和自定义目标
@@ -25,7 +27,7 @@
 2. 在 **Build and deployment** 中选择 **Deploy from a branch**。
 3. Branch 选择 `main`，目录选择 `/(root)`，点击 Save。
 
-**注意：** 当前仓库是 Private。私有仓库使用 GitHub Pages 的权限取决于 GitHub 账号方案。如果 Pages 设置不可用，需要改为 Public 或选择其他静态网站托管服务。公开仓库意味着任何人都能查看源代码；不要提交个人隐私信息。
+站点地址：[Study Days](https://j75672436-droid.github.io/exam-study-checkin/)。马善政字体由 Google Fonts 提供，加载失败时使用设备上的楷体或默认衬线字体。
 
 ## 预置复习任务
 
