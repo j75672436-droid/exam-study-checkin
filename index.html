@@ -357,15 +357,15 @@ function applyCoursePlan(courses) {
   return course.current ? [pages,{...course,id:"macroPptLegacy",name:"宏观经济学 PPT（旧版份数）"}] : [pages];
  });
 }
+const hiddenDailyTasks = new Set(["错题回顾","进度检查","简单检查学习进度","学习进度检查"]);
 function getTasks(date){
- const base=defaultTasks(date).filter(x=>!(state.edits[date+"|"+x.id]&&state.edits[date+"|"+x.id].text==="")).map(x=>{
+ const base=defaultTasks(date).filter(x=>!hiddenDailyTasks.has(x.text) && !(state.edits[date+"|"+x.id]&&state.edits[date+"|"+x.id].text==="")).map(x=>{
   const key=date+"|"+x.id,edited=state.edits[key];
-  return {...x,text:edited&&edited.text!==undefined?edited.text:x.text,done:!!(state.checks[date]&&state.checks[date][x.id])};
+  return {...x,text:edited&&edited.text!==undefined?edited.text:x.text.replace(/^轻量检查学习进度，保证休息$/,"保证休息"),done:!!(state.checks[date]&&state.checks[date][x.id])};
  });
  const custom=(state.custom[date]||[]).map(x=>({...x,done:!!(state.checks[date]&&state.checks[date][x.id])}));
  return base.concat(custom);
 }
-function groupOrder(cat){return ["考试","数学与计算","理解与背诵","英语四级","日常","其他课程","旧计划记录"].indexOf(cat);}
 function renderToday(){
  $("datePicker").value=selected;
  $("runProgress").textContent=Math.min(runCount(),15)+" / 15 次";
@@ -380,21 +380,15 @@ function renderToday(){
  $("completionSub").textContent=done===total&&total?"做得不错，记得给自己一点休息时间。":"继续按自己的节奏推进就好";
  $("progressFill").style.width=pct+"%";$("doneCount").textContent=done;$("leftCount").textContent=total-done;$("totalCount").textContent=total;
  const list=$("taskList");list.innerHTML="";
- const cats=[...new Set(tasks.map(x=>x.category))].sort((a,b)=>groupOrder(a)-groupOrder(b));
  if(!tasks.length){list.innerHTML='<div class="empty">今天还没有安排任务，添加一项开始吧。</div>';}
- cats.forEach(cat=>{
-  const wrap=document.createElement("div");wrap.className="task-group";
-  const heading=document.createElement("div");heading.className="group-title";heading.innerHTML='<i class="dot"></i>'+escapeHtml(cat);wrap.appendChild(heading);
-  tasks.filter(x=>x.category===cat).forEach(task=>{
-   const row=document.createElement("div");row.className="task";
-   const check=document.createElement("button");check.className="check"+(task.done?" done":"");check.setAttribute("aria-label",task.done?"取消完成":"标记完成");check.addEventListener("click",()=>toggleTask(selected,task.id));
-   const label=document.createElement("div");label.className="tasktext"+(task.done?" done":"");label.textContent=task.text;
-   const actions=document.createElement("div");actions.className="task-actions";
-   const edit=document.createElement("button");edit.textContent="编辑";edit.addEventListener("click",()=>editTask(selected,task));
-   const del=document.createElement("button");del.textContent="删除";del.addEventListener("click",()=>deleteTask(selected,task));
-   actions.append(edit,del);row.append(check,label,actions);wrap.appendChild(row);
-  });
-  list.appendChild(wrap);
+ tasks.forEach(task=>{
+ const row=document.createElement("div");row.className="task";
+ const check=document.createElement("button");check.className="check"+(task.done?" done":"");check.setAttribute("aria-label",task.done?"取消完成":"标记完成");check.addEventListener("click",()=>toggleTask(selected,task.id));
+ const label=document.createElement("div");label.className="tasktext"+(task.done?" done":"");label.textContent=task.text;
+ const actions=document.createElement("div");actions.className="task-actions";
+ const edit=document.createElement("button");edit.textContent="编辑";edit.addEventListener("click",()=>editTask(selected,task));
+ const del=document.createElement("button");del.textContent="删除";del.addEventListener("click",()=>deleteTask(selected,task));
+ actions.append(edit,del);row.append(check,label,actions);list.appendChild(row);
  });
  renderMiniCourses();
 }
