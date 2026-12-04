@@ -65,6 +65,7 @@
   .addrow input { flex-basis: 100%; }
 }
 .course-controls { flex-wrap: wrap; }
+.task-actions{flex-wrap:wrap;justify-content:flex-end;max-width:125px}.tasktext{min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -194,8 +195,8 @@ const coursesDefault=[
 let state=loadState();
 let selected=START,activeTab="today",calendarMonth=dateObj(START);
 function loadState(){
- try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
- return {checks:{},custom:{},edits:{},courses:coursesDefault.map(x=>({...x}))};
+ try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
+ return {checks:{},custom:{},edits:{},moved:{},courses:coursesDefault.map(x=>({...x}))};
 }
 function save(){localStorage.setItem(STORE,JSON.stringify(state));}
 function showToast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
@@ -364,7 +365,28 @@ function getTasks(date){
   return {...x,text:edited&&edited.text!==undefined?edited.text:x.text.replace(/^轻量检查学习进度，保证休息$/,"保证休息"),done:!!(state.checks[date]&&state.checks[date][x.id])};
  });
  const custom=(state.custom[date]||[]).map(x=>({...x,done:!!(state.checks[date]&&state.checks[date][x.id])}));
- return base.concat(custom);
+ const incoming = Object.entries(state.moved).filter(([,move]) => move.date===date)
+  .flatMap(([key,move]) => {
+   const id="moved-"+key, edit=state.edits[date+"|"+id];
+   return edit?.text === "" ? [] : [{...move.task,id,origin:key,text:edit?.text ?? move.task.text,done:!!state.checks[date]?.[id]}];
+  });
+ return base.concat(custom).filter(task => !state.moved[date+"|"+task.id]).concat(incoming);
+}
+function canPostpone(date,task){
+ return date<END && !task.done && task.id!=="run" && task.category!=="考试";
+}
+function postponeTask(date,task){
+ if(!canPostpone(date,task)) return;
+ const tomorrow=dateObj(date);
+ tomorrow.setDate(tomorrow.getDate()+1);
+ const destination=iso(tomorrow);
+ const origin=task.origin || date+"|"+task.id;
+ const id="moved-"+origin;
+ if(state.edits[destination+"|"+id]?.text==="") return;
+ state.moved[origin]={date:destination,task:{text:task.text,category:task.category,custom:false}};
+ save();
+ renderAll();
+ showToast("已移到"+fmt(destination));
 }
 function renderToday(){
  $("datePicker").value=selected;
@@ -388,6 +410,12 @@ function renderToday(){
  const actions=document.createElement("div");actions.className="task-actions";
  const edit=document.createElement("button");edit.textContent="编辑";edit.addEventListener("click",()=>editTask(selected,task));
  const del=document.createElement("button");del.textContent="删除";del.addEventListener("click",()=>deleteTask(selected,task));
+ if(canPostpone(selected,task)){
+  const postpone=document.createElement("button");
+  postpone.textContent="明天再做";
+  postpone.addEventListener("click",()=>postponeTask(selected,task));
+  actions.appendChild(postpone);
+ }
  actions.append(edit,del);row.append(check,label,actions);list.appendChild(row);
  });
  renderMiniCourses();
@@ -418,9 +446,12 @@ function taskWeight(text) {
 }
 function checklistProgress() {
  const totals = {};
- Object.keys(state.checks).filter(validDate).forEach(date => {
+ const dates=new Set([...Object.keys(state.checks),...Object.keys(state.moved).map(key=>key.split("|")[0])].filter(validDate));
+ dates.forEach(date => {
   plannedTasks(date).forEach(({id,text}) => {
-   if (!state.checks[date]?.[id] || state.edits[date + "|" + id]?.text === "") return;
+   const origin=date+"|"+id, moved=state.moved[origin];
+   const taskDate=moved?.date ?? date, taskId=moved ? "moved-"+origin : id;
+   if (!state.checks[taskDate]?.[taskId] || state.edits[taskDate+"|"+taskId]?.text === "") return;
    const weight = taskWeight(text);
    if (!weight) return;
    const [course,quantity] = weight.split(":");
@@ -492,7 +523,7 @@ $("prevMonth").addEventListener("click",()=>monthShift(-1));$("nextMonth").addEv
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.goto)));
 $("exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="study-days-backup.json";a.click();URL.revokeObjectURL(url);showToast("备份文件已导出");});
-$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
+$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
 $("resetData").addEventListener("click",()=>{if(!confirm("确定恢复初始数据吗？这会清除当前浏览器中的打卡记录。建议先导出备份。"))return;localStorage.removeItem(STORE);state=loadState();renderAll();showToast("已恢复初始数据");});
 renderDailyQuote();
 window.addEventListener("focus", renderDailyQuote);
