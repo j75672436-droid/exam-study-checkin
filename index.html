@@ -66,6 +66,7 @@
 }
 .course-controls { flex-wrap: wrap; }
 .task-actions{flex-wrap:wrap;justify-content:flex-end;max-width:125px}.tasktext{min-width:0;overflow-wrap:anywhere}
+.date-control{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@
         <figcaption>—— <a id="quoteSource"></a></figcaption>
       </figure>
     </div>
-    <div class="date-control"><button class="btn" id="prevDay" aria-label="前一天">‹</button><input type="date" id="datePicker" min="2026-12-04" max="2027-01-15"><button class="btn" id="nextDay" aria-label="后一天">›</button></div>
+    <div class="date-control"><button class="btn" id="prevDay" aria-label="前一天">‹</button><input type="date" id="datePicker" min="2026-12-04" max="2027-01-15"><button class="btn" id="nextDay" aria-label="后一天">›</button><button class="btn" id="backToday">回到今天</button></div>
   </section>
   <nav class="tabs">
     <button class="tab active" data-tab="today">今日任务</button>
@@ -183,7 +184,7 @@ const coursesDefault=[
 {id:"calculus",name:"微积分",unit:"视频",current:0,target:11},
 {id:"probability",name:"概率论",unit:"视频",current:0,target:71},
 {id:"macro",name:"宏观经济学",unit:"视频",current:0,target:18},
-{id:"statistics",name:"统计学",unit:"视频",current:0,target:57},
+{id:"statPpt",name:"统计学 PPT",unit:"页",current:0,target:990},
 {id:"accounting",name:"会计学",unit:"章节 / 题目",current:0,target:0},
 {id:"finance",name:"财政学",unit:"章节 / 题目",current:0,target:0},
 {id:"digital",name:"数字经济学",unit:"章节 / 题目",current:0,target:0},
@@ -193,7 +194,20 @@ const coursesDefault=[
 {id:"statPages",name:"统计学作业",unit:"页",current:0,target:54}
 ];
 let state=loadState();
-let selected=START,activeTab="today",calendarMonth=dateObj(START);
+function localPlanDate() {
+ const today=iso(new Date());
+ return today<START ? START : today>END ? END : today;
+}
+let followToday=true,selected=localPlanDate(),activeTab="today",calendarMonth=dateObj(selected);
+function chooseDate(date,automatic=false) {
+ followToday=automatic;
+ selected=date;
+ calendarMonth=dateObj(date);
+ renderAll();
+}
+function syncToday() {
+ if(followToday && selected!==localPlanDate()) chooseDate(localPlanDate(),true);
+}
 function loadState(){
  try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
  return {checks:{},custom:{},edits:{},moved:{},courses:coursesDefault.map(x=>({...x}))};
@@ -319,10 +333,10 @@ const reviewPlan = [
  ["考试：08:00—10:00 会计学","考试：14:30—16:30 数字经济学","错题回顾","进度检查"]
 ];
 function runCount() {
- return Object.keys(state.checks).filter(date => validDate(date) &&
+ return Object.keys(state.checks).filter(date => date>="2026-12-05" && validDate(date) &&
    state.checks[date]?.run && state.edits[date + "|run"]?.text !== "").length;
 }
-function plannedTasks(date) {
+function priorPlannedTasks(date) {
  const day = daysBetween(START,date);
  const previous = previousReviewPlan[day] || [];
  const used = new Set();
@@ -335,28 +349,90 @@ function plannedTasks(date) {
   return makeTask(id,text,taskCategory(text));
  });
 }
+const revisedReviewPlan = [
+ ["概率论2个视频＋例题","宏观经济学1个视频","微积分第1个视频＋例题","统计学作业9页","宏观PPT第1—41页","信息经济学PPT第1份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第1—30页","统计学作业9页","宏观PPT第42—82页","信息经济学PPT第2份","会计学：基础知识学习","四级：新词90个","四级：听力30分钟","四级：写作训练"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","微积分第2个视频＋例题","统计学PPT第31—60页","统计学作业9页","宏观PPT第83—123页","信息经济学PPT第3份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],
+ ["概率论2个视频","宏观经济学1个视频","统计学PPT第61—90页","统计学作业9页","宏观PPT第124—164页","信息经济学PPT第4份","会计学：基础例题练习","四级：新词90个","四级：听力30分钟","四级：写作训练","晚上参加经济学原理课程"],
+ ["概率论2个视频＋练习","宏观经济学1个视频","微积分第3个视频＋例题","统计学PPT第91—120页","统计学作业9页","宏观PPT第165—205页","信息经济学PPT第5份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第121—150页","统计学作业最后9页，完成54页","宏观PPT第206—246页","信息经济学PPT第6份","会计学：基础知识及例题","四级：新词90个","四级：听力30分钟","四级：写作训练"],
+ ["概率论2个视频","宏观经济学1个视频","微积分第4个视频＋例题","统计学PPT第151—180页","宏观PPT第247—287页","信息经济学PPT第7份","会计学：知识回顾","四级：新词90个","四级：听力30分钟","四级：阅读训练"],
+ ["概率论2个视频","宏观经济学1个视频","统计学PPT第181—210页","宏观PPT第288—328页","信息经济学PPT第8份","四级：完成剩余70个单词","四级：700词整体检测","四级：听力30分钟","四级：模拟做题","四级：作文复习"],
+ ["统计学PPT第211—240页","考后适当休息"],
+ ["概率论2个视频","宏观经济学1个视频","微积分第5个视频","统计学PPT第241—270页","宏观PPT第329—369页","信息经济学PPT最后2份，全部完成","会计学：基础复习","财政学：课程框架初步浏览"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","微积分第6个视频","统计学PPT第271—300页","宏观PPT第370—410页","信息经济学：第1—2份复习","财政学：第一部分知识框架","习概：整理资料目录","晚上经济学原理课程"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第301—330页","宏观PPT第411—450页","会计学：第一部分系统学习","数字经济学：第一部分知识框架","习概：整理章节索引"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","微积分第7个视频","统计学PPT第331—360页","宏观PPT第451—490页","信息经济学：第3—4份复习","财政学：重点概念","习概：标注重要资料页码"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第361—390页","宏观PPT第491—530页","会计学：第二部分知识学习及分录练习","数字经济学：第二部分知识学习","习概：整理重点内容"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","微积分第8个视频","统计学PPT第391—420页","宏观PPT第531—570页","信息经济学：第5—6份复习","财政学：第二部分知识学习","习概：熟悉开卷资料"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第421—450页","宏观PPT第571—610页","会计学：计算练习","数字经济学：第三部分知识学习","习概：开卷查找资料练习"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","微积分第9个视频","统计学PPT第451—480页","宏观PPT第611—650页，全部完成","信息经济学：第7—8份复习","财政学：第一轮知识回顾","习概：第一次开卷模拟练习"],
+ ["概率论3个视频＋练习","宏观经济学1个视频","统计学PPT第481—510页","统计学：基础综合练习","信息经济学：第9—10份复习","会计学：第三部分知识学习","财政学：第三部分知识学习","习概：完善资料索引","晚上经济学原理课程"],
+ ["概率论3个视频＋练习","宏观经济学最后1个视频，完成18个","微积分第10个视频","统计学PPT第511—540页","统计学：基础综合练习","信息经济学：知识框架整理","数字经济学：继续知识学习","习概：开卷练习"],
+ ["概率论3个视频＋练习","统计学PPT第541—570页","统计学：综合计算题","宏观经济学：模型和重点题型练习","会计学：第四部分知识学习","数字经济学：下一部分知识学习","财政学：知识回顾","习概：开卷模拟练习"],
+ ["概率论3个视频＋练习","微积分第11个视频，完成全部视频","统计学PPT第571—600页","统计学：专项题型练习","信息经济学：重点理论整理","会计学：例题练习","习概：检查资料完整性"],
+ ["概率论3个视频＋练习","统计学PPT第601—630页","微积分：基础题型训练","统计学：公式复习","会计学：综合例题","财政学：第二轮理解","数字经济学：重点知识","习概：资料索引补充"],
+ ["概率论3个视频＋练习","统计学PPT第631—660页","统计学：综合题","微积分：专项题型练习","会计学：计算题","宏观经济学：模型整理","财政学：重点知识复习","习概：开卷限时练习"],
+ ["概率论3个视频＋练习","统计学PPT第661—690页","会计学：综合练习","数字经济学：下一部分知识学习","宏观经济学：错题整理","信息经济学：知识回忆","习概：重点资料回顾"],
+ ["概率论2个视频＋练习","统计学PPT第691—720页","微积分：专项练习","信息经济学：重点理论复习","统计学：综合题练习","会计学：错题整理","习概：第二次开卷模拟","晚上经济学原理课程"],
+ ["概率论3个视频＋练习","统计学PPT第721—750页","微积分：综合题","统计学：综合练习","会计学：知识框架整理","财政学：重点论述题整理","习概：最终资料检查"],
+ ["概率论最后3个视频，完成71个","概率论第一轮知识整理","统计学PPT第751—780页","微积分：公式复习","宏观经济学：五份PPT整体框架回顾","统计学：综合练习","信息经济学：重点回顾","习概：最后一次资料检查"],
+ ["参加习概开卷考试","统计学PPT第781—810页","考后适当休息","教材和允许携带的资料","章节目录和页码索引","重要概念和理论关键词","论述题对应资料位置","熟悉资料查找方式"],
+ ["统计学PPT第811—840页","信息经济学：10份PPT完整回顾","信息经济学：整理核心理论、概念和重要关系","微积分：公式及基础题","宏观经济学第1、2份PPT重点复习","统计学：公式回顾","概率论：错题复习","财政学：重点知识回顾"],
+ ["统计学PPT第841—870页","信息经济学：重点概念和理论复习","信息经济学：整理简答题、论述题","微积分：重点题型练习","宏观经济学第3份PPT复习","统计学：专项练习","概率论：专项练习"],
+ ["统计学PPT第871—900页","信息经济学：第二轮闭卷回忆","信息经济学：简答题和论述题训练","微积分：综合练习","宏观经济学第4份PPT复习","财政学：重点知识回顾","会计学：基础知识复习"],
+ ["统计学PPT第901—930页","信息经济学：重点知识检测","信息经济学：整理错题和薄弱知识点","微积分：模拟练习","宏观经济学第5份PPT复习","统计学、概率论：专项练习","数字经济学：知识框架回顾","晚上经济学原理课程"],
+ ["统计学PPT第931—960页","信息经济学：模拟检测","信息经济学：整理10份PPT重点内容","微积分、宏观经济学：综合题","财政学：重点背诵","统计学、概率论：公式复习"],
+ ["统计学PPT第961—990页，全部完成","信息经济学：最后一轮复习","信息经济学：核心概念、重要理论、易错知识点","微积分、宏观经济学：轻量回顾","检查考试用品","保证休息"],
+ ["微积分：综合模拟题","微积分：错题订正","宏观经济学：五份PPT核心框架复习","宏观经济学：模型和计算题练习","统计学：公式和基础题回顾","概率论：错题回顾"],
+ ["微积分：综合模拟题","微积分：错题订正","宏观经济学：五份PPT核心框架复习","宏观经济学：模型和计算题练习","统计学：专项练习","概率论：专项练习","财政学：重点知识回顾"],
+ ["微积分：薄弱题型强化","微积分：公式和典型题回顾","宏观经济学：重点理论、模型和图形复习","宏观经济学：综合题练习","统计学：错题回顾","概率论：错题回顾","会计学：基础知识回顾","数字经济学：基础知识回顾"],
+ ["微积分最后一轮公式和典型题复习","宏观经济学：五份PPT整体回顾","宏观经济学：模型和综合题检测","财政学：重点内容复习","统计学：公式回顾","概率论：公式回顾","检查考试用品"],
+ ["适当休息","财政学重点概念回顾","财政学论述题框架复习","晚上经济学原理课程（如仍正常上课）"],
+ ["财政学核心概念和理论","财政职能相关知识","重点论述题框架","易混淆知识点","统计学核心公式回顾","统计学典型题型回顾","概率论错题回顾"],
+ ["统计学核心公式和计算方法","统计学典型题型","概率论核心公式","概率论典型题型和易错题","会计学基础知识回顾","数字经济学重点知识回顾"],
+ ["典型业务处理","会计分录","计算题","易错知识点","综合题练习","核心概念","理论框架","重要论述题","闭卷知识回忆"],
+ ["完成九门期末考试"]
+];
+function plannedTasks(date) {
+ const prior=priorPlannedTasks(date);
+ const used=new Set();
+ const normalize=text=>text.replace(/[：。]/g,"");
+ const exams=(examSchedule[date]||[]).map(text=>"考试："+text);
+ return exams.concat(revisedReviewPlan[daysBetween(START,date)]||[]).map((text,index)=>{
+  const weight=taskWeight(text);
+  const match=prior.find(task=>!used.has(task.id) &&
+   (normalize(task.text)===normalize(text) || (weight && weight===taskWeight(task.text))));
+  if(match) used.add(match.id);
+  return makeTask(match?.id || "plan-ppt-"+(index+1),text,taskCategory(text));
+ });
+}
 function defaultTasks(date) {
  const planned = plannedTasks(date);
  const used = new Set(planned.map(task => task.id));
  const historical = [
+  ...priorPlannedTasks(date).map(task=>({...task,category:"旧计划记录"})),
   ...(previousReviewPlan[daysBetween(START,date)] || []).map((text,i) =>
    makeTask("plan-2026-" + (i+1),text,"旧计划记录")),
   ...legacyTasks(date).filter(task => task.id !== "run").map(task => ({...task,category:"旧计划记录"}))
- ].filter(task => !used.has(task.id) &&
+ ].filter((task,index,history) => history.findIndex(item=>item.id===task.id)===index && !used.has(task.id) &&
    (state.checks[date]?.[task.id] || state.edits[date + "|" + task.id]));
- if (runCount() < 15 || state.checks[date]?.run) {
+ if ((date>="2026-12-05" && runCount()<15) || state.checks[date]?.run) {
   planned.push(makeTask("run","校园乐跑30分钟","日常"));
  }
  return planned.concat(historical);
 }
 function applyCoursePlan(courses) {
- return courses.flatMap(course => {
+ const updated=courses.flatMap(course => {
+  if(course.id==="statistics") return course.current ? [{...course,id:"statVideoLegacy",name:"统计学视频（旧记录）"}] : [];
   if (course.id === "calculus" && course.unit === "章节 / 题目" && course.target === 0)
    return [{...course,unit:"视频",target:11}];
   if (course.id !== "macroPpt" || course.unit !== "份") return [course];
   const pages = {...course,unit:"页",current:0,target:650};
   return course.current ? [pages,{...course,id:"macroPptLegacy",name:"宏观经济学 PPT（旧版份数）"}] : [pages];
  });
+ if(!updated.some(course=>course.id==="statPpt")) updated.push({...coursesDefault.find(course=>course.id==="statPpt")});
+ return updated;
 }
 const hiddenDailyTasks = new Set(["错题回顾","进度检查","简单检查学习进度","学习进度检查"]);
 function getTasks(date){
@@ -428,6 +504,7 @@ function addTask(){const input=$("newTask"),text=input.value.trim();if(!text){sh
 const progressRules = [
  ["calculus", /^微积分[：:]?第\d+个视频/],
  ["probability", /^概率论(?:最后)?(\d+)个视频/],
+ ["statPpt", /^统计学PPT第(\d+)—(\d+)页/],
  ["statistics", /^统计学(?:最后)?(\d+)个视频/],
  ["macro", /^宏观经济学(?:最后)?(\d+)个视频/],
  ["macroPpt", /^宏观PPT第(\d+)—(\d+)页/],
@@ -438,7 +515,7 @@ function taskWeight(text) {
  for (const [course,pattern] of progressRules) {
   const match = text.match(pattern);
   if (!match) continue;
-  const quantity = course === "macroPpt" ? Number(match[2])-Number(match[1])+1 :
+  const quantity = (course === "macroPpt" || course === "statPpt") ? Number(match[2])-Number(match[1])+1 :
     course === "information" && text.includes("第") ? 1 : Number(match[1] || 1);
   return course + ":" + quantity;
  }
@@ -481,7 +558,7 @@ function renderCalendar(){
   if(inside&&validDate(s)){
    const ts=getTasks(s),done=ts.filter(x=>x.done).length,pct=ts.length?Math.round(done/ts.length*100):0;
    const mark=document.createElement("div");mark.className="mark";const bar=document.createElement("span");bar.style.width=pct+"%";mark.appendChild(bar);btn.appendChild(mark);
-   btn.addEventListener("click",()=>{selected=s;calendarMonth=dateObj(s);setTab("today");renderAll();});
+   btn.addEventListener("click",()=>{setTab("today");chooseDate(s);});
   }else{btn.disabled=true;}
   grid.appendChild(btn);
  }
@@ -514,9 +591,9 @@ function setTab(tab){
  if(tab==="calendar")renderCalendar();if(tab==="courses")renderCourses();
 }
 function renderAll(){renderToday();if(activeTab==="calendar")renderCalendar();if(activeTab==="courses")renderCourses();}
-function shiftDate(n){const d=dateObj(selected);d.setDate(d.getDate()+n);const s=iso(d);if(validDate(s)){selected=s;calendarMonth=dateObj(s);renderAll();}}
+function shiftDate(n){const d=dateObj(selected);d.setDate(d.getDate()+n);const s=iso(d);if(validDate(s)){chooseDate(s);}}
 function monthShift(n){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+n,1);renderCalendar();}
-$("datePicker").addEventListener("change",e=>{if(validDate(e.target.value)){selected=e.target.value;calendarMonth=dateObj(selected);renderAll();}else{e.target.value=selected;showToast("请选择12月4日至1月15日之间的日期");}});
+$("datePicker").addEventListener("change",e=>{if(validDate(e.target.value)){chooseDate(e.target.value);}else{e.target.value=selected;showToast("请选择12月4日至1月15日之间的日期");}});
 $("prevDay").addEventListener("click",()=>shiftDate(-1));$("nextDay").addEventListener("click",()=>shiftDate(1));
 $("addTask").addEventListener("click",addTask);$("newTask").addEventListener("keydown",e=>{if(e.key==="Enter")addTask();});
 $("prevMonth").addEventListener("click",()=>monthShift(-1));$("nextMonth").addEventListener("click",()=>monthShift(1));
@@ -528,6 +605,10 @@ $("resetData").addEventListener("click",()=>{if(!confirm("确定恢复初始数�
 renderDailyQuote();
 window.addEventListener("focus", renderDailyQuote);
 setInterval(renderDailyQuote, 60000);
+$("backToday").addEventListener("click",()=>chooseDate(localPlanDate(),true));
+window.addEventListener("focus",syncToday);
+document.addEventListener("visibilitychange",syncToday);
+setInterval(syncToday,1000);
 renderAll();
 })();
 </script>
