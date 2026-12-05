@@ -479,7 +479,7 @@ function renderToday(){
  $("progressFill").style.width=pct+"%";$("doneCount").textContent=done;$("leftCount").textContent=total-done;$("totalCount").textContent=total;
  const list=$("taskList");list.innerHTML="";
  if(!tasks.length){list.innerHTML='<div class="empty">今天还没有安排任务，添加一项开始吧。</div>';}
- tasks.forEach(task=>{
+ tasks.slice().sort((a,b)=>Number(a.done)-Number(b.done)).forEach(task=>{
  const row=document.createElement("div");row.className="task";
  const check=document.createElement("button");check.className="check"+(task.done?" done":"");check.setAttribute("aria-label",task.done?"取消完成":"标记完成");check.addEventListener("click",()=>toggleTask(selected,task.id));
  const label=document.createElement("div");label.className="tasktext"+(task.done?" done":"");label.textContent=task.text;
