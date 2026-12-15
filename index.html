@@ -271,10 +271,17 @@ const revisedReviewPlan=[
  []
 ];
 const completedBeforeRestart={probability:2,macro:1,statPages:18,information:2};
+// Keep preset IDs stable so existing check-ins and edits still match their tasks.
+const removedPresetTasks = new Set([
+ "2026-12-27|plan-dec6-3",
+ "2027-01-07|plan-dec6-4",
+ "2027-01-10|plan-dec6-2"
+]);
 function plannedTasks(date) {
  const exams=(examSchedule[date]||[]).map(text=>"考试："+text);
  return exams.concat(revisedReviewPlan[daysBetween(START,date)]||[]).map((text,index)=>
-  makeTask("plan-dec6-"+(index+1),text,taskCategory(text)));
+  makeTask("plan-dec6-"+(index+1),text,taskCategory(text)))
+  .filter(task=>!removedPresetTasks.has(date+"|"+task.id));
 }
 function runCount() {
  return 2+Object.keys(state.checks).filter(date => date>="2026-12-06" && validDate(date) &&
@@ -307,6 +314,7 @@ function getTasks(date){
  const custom=(state.custom[date]||[]).map(x=>({...x,done:!!(state.checks[date]&&state.checks[date][x.id])}));
  const incoming = Object.entries(state.moved).filter(([origin,move]) => move.date===date && /\|(?:plan-dec6-|custom-)/.test(origin))
   .flatMap(([key,move]) => {
+   if (removedPresetTasks.has(key)) return [];
    const id="moved-"+key, edit=state.edits[date+"|"+id];
    return edit?.text === "" ? [] : [{...move.task,id,origin:key,text:edit?.text ?? move.task.text,done:!!state.checks[date]?.[id]}];
   });
