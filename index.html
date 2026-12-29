@@ -131,9 +131,9 @@ body:has(#coursesView:not(.hidden)){background:linear-gradient(98deg,#f8dcf4,#e4
         </div>
         <aside class="side-column">
           <div class="card side-card">
-            <h2>复习概览</h2><div class="course-mini"><b>校园乐跑</b><b id="runProgress">0 / 5 次</b></div><div class="sub">乐跑截止 1月2日 · 复习计划 12月23日 — 1月15日</div>
-            <div class="course-mini"><div><b>距离期末复习结束</b><br><span>目标日期：2027年1月15日</span></div><b id="daysLeft">43天</b></div>
-            <div class="course-mini"><div><b>宏观经济学笔记 7 份</b><br><span>2026年12月27日</span></div><span class="pill">重要节点</span></div>
+            <h2>复习概览</h2><div class="course-mini"><b>校园乐跑</b><b id="runProgress">0 / 2 次</b></div><div class="sub">乐跑截止 1月2日 · 复习计划 12月30日 — 1月15日</div>
+            <div class="course-mini"><div><b>距离期末复习结束</b><br><span>目标日期：2027年1月15日</span></div><b id="daysLeft">17天</b></div>
+            <div class="course-mini"><div><b>下一场考试</b><br><span id="nextExam"></span></div><span class="pill" id="examCountdown"></span></div>
           </div>
           <div class="card side-card">
             <h2>课程进度速览</h2><div class="sub">可以在「课程进度」中调整</div>
@@ -152,9 +152,9 @@ body:has(#coursesView:not(.hidden)){background:linear-gradient(98deg,#f8dcf4,#e4
     </section>
     <section id="coursesView" class="hidden">
       <div class="card">
-        <div class="mini-head"><div><h2>九门课程 · 学习进度</h2><div class="sub">视频按个数、笔记按份数、习题集按百分比，其余按复习任务计数</div></div><span class="pill">可随时调整</span></div>
+        <div class="mini-head"><div><h2>期末复习 · 累计进度</h2><div class="sub">视频按个数、笔记按份数、习题集按百分比、背诵按完成天数统计</div></div><span class="pill">可随时调整</span></div>
         <div class="course-grid" id="courseGrid"></div>
-        <div class="note">勾选任务自动累计进度。会计学习题集每次计 10%，计划 1 月 12 日完成，最迟 1 月 14 日。补记用于清单以外的学习。</div>
+        <div class="note">勾选任务自动累计进度。会计学习题集按当日实际比例累计，1月14日完成。背诵类课程当日该科全部复习任务完成后计1天；补记用于清单以外的学习。</div>
       </div>
       <div class="card" style="margin-top:16px">
         <h2>数据备份</h2><div class="sub">打卡数据保存在当前浏览器中。更换设备或浏览器前，建议导出备份。</div>
@@ -192,12 +192,12 @@ function renderDailyQuote() {
 }
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const splitCount=(total,days,index)=>Math.floor((index+1)*total/days)-Math.floor(index*total/days);
-const coursesDefault=[{"id":"calculus","name":"微积分","unit":"视频","target":20,"current":0},{"id":"probability","name":"概率论","unit":"视频","target":71,"current":0},{"id":"macro","name":"宏观经济学","unit":"视频","target":17,"current":0},{"id":"macroNotes","name":"宏观经济学笔记","unit":"份","target":7,"current":0},{"id":"workbook","name":"会计学习题集","unit":"%","target":100,"current":0},{"id":"stats","name":"统计学","unit":"项","target":8,"current":0},{"id":"finance","name":"财政学","unit":"项","target":11,"current":0},{"id":"digital","name":"数字经济学","unit":"项","target":13,"current":0},{"id":"information","name":"信息经济学","unit":"项","target":10,"current":0},{"id":"accounting","name":"会计学","unit":"项","target":6,"current":0},{"id":"xigai","name":"习概","unit":"项","target":4,"current":0}];
-const restartDate="2026-12-23", runDeadline="2027-01-02";
+const coursesDefault=[{"id":"probability","name":"概率论视频","unit":"个","target":71,"current":0},{"id":"calculus","name":"微积分视频","unit":"个","target":20,"current":0},{"id":"macro","name":"宏观经济学视频","unit":"个","target":17,"current":0},{"id":"stats","name":"统计学笔记学习","unit":"份","target":9,"current":0},{"id":"workbook","name":"会计学习题集","unit":"%","target":100,"current":0},{"id":"run","name":"校园乐跑","unit":"次","target":2,"current":0},{"id":"information","name":"信息经济学背诵","unit":"天","target":3,"current":0},{"id":"finance","name":"财政学背诵","unit":"天","target":3,"current":0},{"id":"digital","name":"数字经济学背诵","unit":"天","target":3,"current":0},{"id":"exams","name":"期末考试","unit":"门","target":9,"current":0}];
+const restartDate="2026-12-30", previousStart="2026-12-23", runDeadline="2027-01-02", runId="run-dec30";
 let state=loadState();
 function localPlanDate() {
  const today=iso(new Date());
- return today<START ? START : today>END ? END : today;
+ return today<START ? START : today;
 }
 let followToday=true,selected=localPlanDate(),activeTab="today",calendarMonth=dateObj(selected);
 function chooseDate(date,automatic=false) {
@@ -210,12 +210,12 @@ function syncToday() {
  if(followToday && selected!==localPlanDate()) chooseDate(localPlanDate(),true);
 }
 function loadState(){
- try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses || (s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses),courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
+ try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
  return {checks:{},custom:{},edits:{},moved:{},courses:applyCoursePlan(coursesDefault)};
 }
 function save(){localStorage.setItem(STORE,JSON.stringify(state));}
 function showToast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
-function validDate(s){return s>=START&&s<=END;}
+function validDate(s){return s>=START&&s<= (iso(new Date())>END?iso(new Date()):END); }
 function rangeLabel(start,end){return start===end?start:start+"–"+end;}
 function makeTask(id,text,category){return {id:id,text:text,category:category,done:false,custom:false};}
 const examSchedule = {"2026-12-12":["英语四级"],"2026-12-31":["习概（开卷） · 时间待定"],"2027-01-07":["08:00—10:00 信息经济学"],"2027-01-11":["08:00—10:00 微积分","10:30—12:30 宏观经济学"],"2027-01-12":["14:30—16:30 财政学"],"2027-01-13":["10:30—12:30 统计学","14:30—16:30 概率论"],"2027-01-15":["08:00—10:00 会计学","14:30—16:30 数字经济学"]};
@@ -228,7 +228,7 @@ function taskCategory(text) {
 }
 const revisedReviewPlan=[[],[],["概率论1个视频（累计3/71）","宏观经济学1个视频（累计2/18）","统计学PPT第1—30页","统计学作业9页（累计27/54）","宏观PPT第1—47页","信息经济学PPT第3份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],["概率论1个视频（累计4/71）","宏观经济学1个视频（累计3/18）","统计学PPT第31—60页","统计学作业9页（累计36/54）","宏观PPT第48—94页","信息经济学PPT第4份","四级：新词90个","四级：听力30分钟","四级：写作训练","晚上参加经济学原理课程"],["概率论1个视频（累计5/71）","宏观经济学1个视频（累计4/18）","统计学PPT第61—90页","统计学作业9页（累计45/54）","宏观PPT第95—141页","信息经济学PPT第5份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],["概率论1个视频（累计6/71）","宏观经济学1个视频（累计5/18）","统计学PPT第91—120页","统计学作业最后9页，完成54页","宏观PPT第142—188页","信息经济学PPT第6份","四级：新词90个","四级：听力30分钟","四级：写作训练"],["概率论1个视频（累计7/71）","宏观经济学1个视频（累计6/18）","统计学PPT第121—150页","宏观PPT第189—235页","信息经济学PPT第7份","四级：新词90个","四级：听力30分钟","四级：阅读训练"],["概率论1个视频（累计8/71）","宏观经济学1个视频（累计7/18）","统计学PPT第151—180页","宏观PPT第236—282页","信息经济学PPT第8份","四级：剩余70个单词","四级：700词整体检测","四级：听力30分钟","四级：模拟做题","四级：作文训练"],["考后休息"],["概率论2个视频","宏观经济学1个视频","微积分第1个视频","统计学PPT第181—210页","宏观PPT第283—328页","信息经济学PPT第9、10份，全部完成","会计学：基础知识学习"],["概率论2个视频","宏观经济学1个视频","微积分第2个视频","统计学PPT第211—240页","宏观PPT第329—374页","信息经济学：第1—2份复习","财政学：第一部分知识框架","晚上经济学原理课程"],["概率论2个视频","宏观经济学1个视频","微积分第3个视频","统计学PPT第241—270页","宏观PPT第375—420页","信息经济学：第3—4份复习","数字经济学：第一部分知识学习"],["概率论2个视频","宏观经济学1个视频","微积分第4个视频","统计学PPT第271—300页","宏观PPT第421—466页","信息经济学：第5—6份复习","会计学：基础知识及例题"]];
 const historyPlan={"2026-12-17":["信息经济学PPT1份","统计学作业5页","概率论2个视频及配套练习","宏观PPT第1—20页","统计学PPT第1—20页"],"2026-12-18":["信息经济学PPT1份","统计学作业5页","概率论2个视频及配套练习","宏观PPT第21—40页","统计学PPT第21—40页"],"2026-12-19":["信息经济学PPT2份","统计学作业5页","概率论2个视频及配套练习","宏观PPT第41—60页","统计学PPT第41—60页"],"2026-12-20":["信息经济学PPT最后1份","统计学作业最后5页","概率论2个视频及配套练习","宏观PPT第61—80页","统计学PPT第61—80页"],"2026-12-21":["概率论3个视频及练习","微积分1个视频及练习","宏观经济学1个视频","宏观PPT第81—118页","统计学PPT第81—130页","财政学：第一部分知识学习","晚上经济学原理课程"],"2026-12-22":["概率论3个视频及练习","微积分2个视频及练习","宏观经济学1个视频","宏观PPT第119—156页","统计学PPT第131—180页","会计学：基础知识及例题"]};
-const latestPlan={
+const previousPlan={
  "2026-12-23":["宏观经济学笔记：第1份PPT","宏观经济学：第1个视频","概率论：第1—4个视频＋练习","微积分：第1个视频＋练习","财政学：第一部分理解学习"],
  "2026-12-24":["宏观经济学笔记：第2份PPT","宏观经济学：第2个视频","概率论：第5—8个视频＋练习","微积分：第2个视频＋练习","数字经济学：第一部分理解学习"],
  "2026-12-25":["宏观经济学笔记：第3份PPT","宏观经济学笔记：第4份PPT","宏观经济学：第3个视频","概率论：第9—11个视频＋练习"],
@@ -254,6 +254,168 @@ const latestPlan={
  "2027-01-14":["会计学：会计分录专项训练","会计学：典型经济业务处理","会计学：计算题专项训练","会计学：综合模拟试卷","会计学：习题集重点题型复习","数字经济学：第三轮背诵（后半部分）","数字经济学：全部核心概念背诵","数字经济学：重点理论及作用机制背诵","数字经济学：简答题、论述题答题框架背诵"],
  "2027-01-15":["考试：08:00—10:00 会计学","数字经济学：考前最后一轮背诵","考试：14:30—16:30 数字经济学"]
 };
+const latestPlan={
+  "2026-12-30": [
+    "概率论：第1—5个视频",
+    "概率论：配套练习",
+    "微积分：第1—2个视频",
+    "微积分：配套练习",
+    "宏观经济学：第1—2个视频",
+    "习概：整理开卷资料、章节目录及重点页码",
+    "习概：熟悉重点知识及资料位置"
+  ],
+  "2026-12-31": [
+    "考试：参加习概考试（开卷 · 时间待定）",
+    "概率论：第6—8个视频",
+    "微积分：第3—4个视频",
+    "宏观经济学：第3个视频"
+  ],
+  "2027-01-01": [
+    "概率论：第9—14个视频",
+    "概率论：配套练习",
+    "微积分：第5—6个视频",
+    "微积分：配套练习",
+    "宏观经济学：第4—5个视频",
+    "会计学习题集：完成10%（累计10%）"
+  ],
+  "2027-01-02": [
+    "概率论：第15—20个视频",
+    "概率论：配套练习",
+    "微积分：第7—8个视频",
+    "微积分：配套练习",
+    "宏观经济学：第6—7个视频",
+    "统计学：第1—3份PPT对应笔记学习",
+    "统计学：对应公式及计算题练习"
+  ],
+  "2027-01-03": [
+    "概率论：第21—26个视频",
+    "概率论：配套练习",
+    "微积分：第9—10个视频",
+    "微积分：配套练习",
+    "宏观经济学：第8—9个视频",
+    "会计学习题集：完成10%（累计20%）"
+  ],
+  "2027-01-04": [
+    "概率论：第27—32个视频",
+    "概率论：配套练习",
+    "微积分：第11—12个视频",
+    "微积分：配套练习",
+    "宏观经济学：第10—11个视频",
+    "统计学：第4—6份PPT对应笔记学习",
+    "统计学：对应公式及计算题练习",
+    "信息经济学：前半部分理解",
+    "信息经济学：前半部分背诵",
+    "晚上经济学原理课程（如正常上课）"
+  ],
+  "2027-01-05": [
+    "概率论：第33—38个视频",
+    "概率论：配套练习",
+    "微积分：第13—14个视频",
+    "微积分：配套练习",
+    "宏观经济学：第12—13个视频",
+    "信息经济学：后半部分理解",
+    "信息经济学：后半部分背诵",
+    "会计学习题集：完成10%（累计30%）"
+  ],
+  "2027-01-06": [
+    "信息经济学：全部重点知识强化背诵",
+    "信息经济学：核心概念及理论辨析",
+    "信息经济学：重点简答题背诵",
+    "信息经济学：重点论述题训练",
+    "信息经济学：闭卷模拟",
+    "概率论：第39—40个视频",
+    "微积分：第15个视频",
+    "宏观经济学：第14个视频"
+  ],
+  "2027-01-07": [
+    "考试：08:00—10:00 信息经济学",
+    "概率论：第41—44个视频",
+    "概率论：配套练习",
+    "微积分：第16—17个视频",
+    "微积分：配套练习",
+    "宏观经济学：第15—16个视频",
+    "会计学习题集：完成10%（累计40%）"
+  ],
+  "2027-01-08": [
+    "概率论：第45—50个视频",
+    "概率论：配套练习",
+    "微积分：第18—20个视频，全部完成",
+    "微积分：基础计算题训练",
+    "宏观经济学：第17个视频，全部完成",
+    "宏观经济学：重点模型及图形理解",
+    "统计学：第7—9份PPT对应笔记学习",
+    "统计学：对应公式及计算题练习",
+    "会计学习题集：完成10%（累计50%）"
+  ],
+  "2027-01-09": [
+    "概率论：第51—56个视频",
+    "概率论：配套练习",
+    "微积分：专项题型训练",
+    "微积分：综合模拟试卷",
+    "宏观经济学：重点模型及图形训练",
+    "宏观经济学：计算题训练",
+    "财政学：前半部分理解",
+    "财政学：前半部分背诵",
+    "会计学习题集：完成10%（累计60%）"
+  ],
+  "2027-01-10": [
+    "微积分：综合模拟试卷",
+    "微积分：核心公式及典型题型复习",
+    "宏观经济学：全部核心理论复习",
+    "宏观经济学：重点模型及图形复习",
+    "宏观经济学：综合计算题训练",
+    "概率论：第57—61个视频",
+    "财政学：后半部分理解",
+    "财政学：后半部分背诵"
+  ],
+  "2027-01-11": [
+    "考试：08:00—10:00 微积分",
+    "考试：10:30—12:30 宏观经济学",
+    "财政学：全部重点知识强化背诵",
+    "财政学：重点简答题背诵",
+    "财政学：重点论述题背诵",
+    "概率论：第62—65个视频",
+    "统计学：典型计算题训练",
+    "会计学习题集：完成10%（累计70%）",
+    "晚上经济学原理课程（如正常上课）"
+  ],
+  "2027-01-12": [
+    "财政学：考前重点知识快速回忆",
+    "概率论：第66—71个视频，全部完成",
+    "统计学：核心公式及计算题",
+    "考试：14:30—16:30 财政学",
+    "概率论：常见分布及综合计算题",
+    "统计学：综合模拟题",
+    "数字经济学：前半部分理解",
+    "数字经济学：前半部分背诵"
+  ],
+  "2027-01-13": [
+    "统计学：核心公式和计算方法复习",
+    "考试：10:30—12:30 统计学",
+    "概率论：核心公式及典型题型复习",
+    "考试：14:30—16:30 概率论",
+    "会计学习题集：完成20%（累计90%）",
+    "数字经济学：后半部分理解",
+    "数字经济学：后半部分背诵"
+  ],
+  "2027-01-14": [
+    "会计学习题集：最后10%，全部完成",
+    "会计学：会计分录专项训练",
+    "会计学：典型经济业务处理",
+    "会计学：计算题专项训练",
+    "会计学：综合模拟试卷",
+    "数字经济学：全部重点知识强化背诵",
+    "数字经济学：核心概念背诵",
+    "数字经济学：重要理论及作用机制背诵",
+    "数字经济学：简答题答题框架背诵",
+    "数字经济学：论述题答题框架背诵"
+  ],
+  "2027-01-15": [
+    "考试：08:00—10:00 会计学",
+    "数字经济学：考前重点知识快速回忆",
+    "考试：14:30—16:30 数字经济学"
+  ]
+};
 const removedPresetTasks = new Set([
  "2026-12-27|plan-dec6-3",
  "2027-01-07|plan-dec6-4",
@@ -262,6 +424,8 @@ const removedPresetTasks = new Set([
 function plannedTasks(date) {
  const exams=(examSchedule[date]||[]).map(text=>"考试："+text);
  if(date>=restartDate) return (latestPlan[date]||[]).map((text,index)=>
+  makeTask("plan-dec30-"+(index+1),text,taskCategory(text)));
+ if(date>=previousStart) return (previousPlan[date]||[]).map((text,index)=>
   makeTask("plan-dec23-"+(index+1),text,taskCategory(text)));
  if(date>="2026-12-17") return exams.concat(historyPlan[date]||[]).map((text,index)=>
   makeTask("plan-dec17-"+(index+1),text,taskCategory(text)));
@@ -269,20 +433,22 @@ function plannedTasks(date) {
   makeTask("plan-dec6-"+(index+1),text,taskCategory(text)))
   .filter(task=>!removedPresetTasks.has(date+"|"+task.id));
 }
-function runCount() {
- return Object.keys(state.checks).filter(date => date>=restartDate && date<=runDeadline &&
-  state.checks[date]?.run && state.edits[date+"|run"]?.text!=="").length;
+function runCount(before="9999-12-31") {
+ return Math.min(2,Object.keys(state.checks).filter(date => date>=restartDate && date<=runDeadline && date<before &&
+  state.checks[date]?.[runId] && state.edits[date+"|"+runId]?.text!=="").length);
 }
 function defaultTasks(date) {
- const tasks=plannedTasks(date).filter(task=>date>=restartDate || state.checks[date]?.[task.id]);
- if ((date>=restartDate && date<=runDeadline && runCount()<5) || state.checks[date]?.run)
-  tasks.push(makeTask("run","校园乐跑30分钟"+(date===runDeadline?"（最后截止日）":date>"2026-12-27"?"（若未完成5次）":""),"日常"));
+ const tasks=plannedTasks(date).filter(task=>date>=previousStart || state.checks[date]?.[task.id]);
+ if(date<restartDate && state.checks[date]?.run)
+  tasks.push(makeTask("run","校园乐跑30分钟","日常"));
+ if(date>=restartDate && date<=runDeadline && (state.checks[date]?.[runId] || runCount(date)<2))
+  tasks.push(makeTask(runId,"校园乐跑30分钟"+(date===runDeadline?"（若未完成，最终截止日）":date==="2027-01-01"?"（若剩余次数未完成）":""),"日常"));
  return tasks;
 }
 function applyCoursePlan(courses) {
  return coursesDefault.map(c=>{
   const old=courses.find(item=>item.id===c.id);
-  return old?.planStart===restartDate ? old : {...c,planStart:restartDate};
+  return old?.planStart===restartDate ? {...c,current:Math.max(0,Number(old.current)||0),planStart:restartDate} : {...c,planStart:restartDate};
  });
 }
 const hiddenDailyTasks = new Set(["错题回顾","进度检查","简单检查学习进度","学习进度检查"]);
@@ -292,7 +458,7 @@ function getTasks(date){
   return {...x,text:edited&&edited.text!==undefined?edited.text:x.text.replace(/^轻量检查学习进度，保证休息$/,"保证休息"),done:!!(state.checks[date]&&state.checks[date][x.id])};
  });
  const custom=(state.custom[date]||[]).map(x=>({...x,done:!!(state.checks[date]&&state.checks[date][x.id])}));
- const incoming = Object.entries(state.moved).filter(([origin,move]) => move.date===date && /\|(?:plan-dec23-|custom-)/.test(origin))
+ const incoming = Object.entries(state.moved).filter(([origin,move]) => move.date===date && (/\|(?:plan-dec30-|custom-)/.test(origin) || (date<restartDate && /\|plan-dec23-/.test(origin))))
   .flatMap(([key,move]) => {
    if (removedPresetTasks.has(key)) return [];
    const id="moved-"+key, edit=state.edits[date+"|"+id];
@@ -301,7 +467,7 @@ function getTasks(date){
  return base.concat(custom).filter(task => !state.moved[date+"|"+task.id]).concat(incoming);
 }
 function canPostpone(date,task){
- return date<END && !task.done && task.id!=="run" && task.category!=="考试";
+ return date<END && !task.done && task.id!=="run" && task.id!==runId && task.category!=="考试";
 }
 function postponeTask(date,task){
  if(!canPostpone(date,task)) return;
@@ -317,13 +483,17 @@ function postponeTask(date,task){
  showToast("已移到"+fmt(destination));
 }
 function renderToday(){
+ $("datePicker").max=iso(new Date())>END?iso(new Date()):END;
  $("datePicker").value=selected;
- $("runProgress").textContent=Math.min(runCount(),5)+" / 5 次";
+ $("runProgress").textContent=runCount()+" / 2 次";
  const d=dateObj(selected),idx=daysBetween(restartDate,selected);
  $("todayTitle").textContent="今日复习清单";
  $("todaySubtitle").textContent=fmt(selected);
- $("dayNumber").textContent=idx<0?"12月23日开始":"DAY "+String(idx+1).padStart(2,"0");
- $("daysLeft").textContent=(daysBetween(selected,END)+1)+"天";
+ $("dayNumber").textContent=idx<0?"历史记录":selected>END?"计划结束":"DAY "+String(idx+1).padStart(2,"0");
+ $("daysLeft").textContent=Math.max(0,daysBetween(selected,END)+1)+"天";
+ const actual=iso(new Date()), next=Object.keys(examSchedule).find(d=>d>=restartDate&&d>=actual);
+ $("nextExam").textContent=next?examSchedule[next].join(" / "):"九门考试已结束";
+ $("examCountdown").textContent=next?(next===actual?"今天考试":daysBetween(actual,next)+"天后"):"已结束";
  const tasks=getTasks(selected),done=tasks.filter(x=>x.done).length,total=tasks.length,pct=total?Math.round(done/total*100):0;
  $("ring").style.setProperty("--pct",pct);$("percent").textContent=pct+"%";
  $("completionText").textContent=done===total&&total?"今天的任务全部完成！":done?"已经完成 "+done+" 项":"今天还没有完成任务";
@@ -349,39 +519,46 @@ function renderToday(){
  renderMiniCourses();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function toggleTask(date,id){if(!state.checks[date])state.checks[date]={};state.checks[date][id]=!state.checks[date][id];save();renderAll();}
+function toggleTask(date,id){if(id===runId&&!state.checks[date]?.[id]&&runCount()>=2){showToast("校园乐跑已完成2次");return;}if(!state.checks[date])state.checks[date]={};state.checks[date][id]=!state.checks[date][id];save();renderAll();}
 function editTask(date,task){const value=prompt("修改任务名称：",task.text);if(value===null)return;const text=value.trim();if(!text)return showToast("任务名称不能为空");if(task.custom){const arr=state.custom[date]||[];const found=arr.find(x=>x.id===task.id);if(found)found.text=text;}else{state.edits[date+"|"+task.id]={text:text};}save();renderAll();showToast("任务已更新");}
 function deleteTask(date,task){if(!confirm("确定删除这项任务吗？"))return;if(task.custom){state.custom[date]=(state.custom[date]||[]).filter(x=>x.id!==task.id);if(state.checks[date])delete state.checks[date][task.id];}else{state.edits[date+"|"+task.id]={text:""};state.checks[date]=state.checks[date]||{};state.checks[date][task.id]=true;}save();renderAll();}
 function addTask(){const input=$("newTask"),text=input.value.trim();if(!text){showToast("先写下任务内容");input.focus();return;}const cat=$("newCategory").value,id="custom-"+Date.now();state.custom[selected]=state.custom[selected]||[];state.custom[selected].push({id:id,text:text,category:cat,custom:true});save();input.value="";renderAll();showToast("已添加到今天的任务");}
 function taskWeight(text) {
  const video=text.match(/^(概率论|微积分|宏观经济学)：第(\d+)(?:—(\d+))?个视频/);
- if(video) return coursesDefault.find(c=>c.name===video[1]).id+":"+(Number(video[3]||video[2])-Number(video[2])+1);
- if(text.startsWith("宏观经济学笔记：")) return "macroNotes:1";
- if(text.startsWith("会计学习题集：")) return "workbook:10";
- const subject=coursesDefault.find(c=>c.unit==="项" && text.startsWith(c.name+"："));
- return subject ? subject.id+":1" : "";
+ if(video) return [{概率论:"probability",微积分:"calculus",宏观经济学:"macro"}[video[1]],Number(video[3]||video[2])-Number(video[2])+1];
+ const stats=text.match(/^统计学：第(\d+)(?:—(\d+))?份PPT对应笔记学习/);
+ if(stats) return ["stats",Number(stats[2]||stats[1])-Number(stats[1])+1];
+ if(text.startsWith("会计学习题集：")) return ["workbook",Number(text.match(/(\d+)%/)?.[1]||0)];
+ if(text.startsWith("考试：")) return ["exams",1];
+ return null;
+}
+function taskCompleted(date,id) {
+ const origin=date+"|"+id, moved=state.moved[origin];
+ const taskDate=moved?.date ?? date, taskId=moved?"moved-"+origin:id;
+ return !!state.checks[taskDate]?.[taskId] && state.edits[taskDate+"|"+taskId]?.text!=="";
 }
 function checklistProgress() {
- const totals = {};
- const dates=new Set([...Object.keys(state.checks),...Object.keys(state.moved).map(key=>key.split("|")[0])].filter(validDate));
- dates.forEach(date => {
-  if(date<restartDate) return;
-  plannedTasks(date).forEach(({id,text}) => {
-   const origin=date+"|"+id, moved=state.moved[origin];
-   const taskDate=moved?.date ?? date, taskId=moved ? "moved-"+origin : id;
-   if (!state.checks[taskDate]?.[taskId] || state.edits[taskDate+"|"+taskId]?.text === "") return;
-   const weight = taskWeight(text);
-   if (!weight) return;
-   const [course,quantity] = weight.split(":");
-   totals[course] = (totals[course] || 0) + Number(quantity);
-  });
- });
+ const totals={run:runCount()};
+ const memorization=[["信息经济学","information","2027-01-04","2027-01-06"],["财政学","finance","2027-01-09","2027-01-11"],["数字经济学","digital","2027-01-12","2027-01-14"]];
+ for(const date of Object.keys(latestPlan)){
+  const tasks=plannedTasks(date);
+  for(const {id,text} of tasks){
+   if(!taskCompleted(date,id))continue;
+   const weight=taskWeight(text);
+   if(weight) totals[weight[0]]=(totals[weight[0]]||0)+weight[1];
+  }
+  for(const [name,key,start,end] of memorization){
+   if(date<start||date>end)continue;
+   const dayTasks=tasks.filter(t=>t.text.startsWith(name+"："));
+   if(dayTasks.length&&dayTasks.every(t=>taskCompleted(date,t.id))) totals[key]=(totals[key]||0)+1;
+  }
+ }
  return totals;
 }
 function progressPercent(current, target) {
  return target ? clamp(Math.round(current / target * 100), 0, 100) : 0;
 }
-function renderMiniCourses(){const linked=checklistProgress();const el=$("miniCourses");el.innerHTML="";state.courses.slice(0,5).forEach(c=>{const current=c.current+(linked[c.id]||0);const row=document.createElement("div");row.className="course-mini";const left=document.createElement("div");left.innerHTML="<b>"+escapeHtml(c.name)+"</b><br><span>"+current+" / "+(c.target||"未设目标")+"</span>";const right=document.createElement("span");right.textContent=c.target?progressPercent(current,c.target)+"%":"待设置";row.append(left,right);el.appendChild(row);});}
+function renderMiniCourses(){const linked=checklistProgress();const el=$("miniCourses");el.innerHTML="";state.courses.slice(0,5).forEach(c=>{const current=Math.min(c.target,c.current+(linked[c.id]||0));const row=document.createElement("div");row.className="course-mini";const left=document.createElement("div");left.innerHTML="<b>"+escapeHtml(c.name)+"</b><br><span>"+current+" / "+(c.target||"未设目标")+"</span>";const right=document.createElement("span");right.textContent=c.target?progressPercent(current,c.target)+"%":"待设置";row.append(left,right);el.appendChild(row);});}
 function renderCalendar(){
  const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
  $("calendarTitle").textContent=y+"年"+(m+1)+"月";
@@ -408,7 +585,7 @@ function renderCourses(){
  const grid=$("courseGrid");grid.innerHTML="";
  const linked=checklistProgress();
  state.courses.forEach(c=>{
-  const checked=linked[c.id]||0,current=c.current+checked;
+  const checked=linked[c.id]||0,current=Math.min(c.target,c.current+checked);
   const pct=progressPercent(current,c.target),card=document.createElement("div");card.className="course-card";
   const title=document.createElement("h3");title.textContent=c.name;
   const meta=document.createElement("div");meta.className="meta";meta.textContent=c.unit+" · "+(c.target?("目标 "+c.target):"尚未设置目标");
@@ -422,7 +599,7 @@ function renderCourses(){
   const plus=document.createElement("button");plus.className="plus";plus.textContent="补记 +1";plus.addEventListener("click",()=>{c.current=Math.min(9999,c.current+1);save();renderCourses();renderMiniCourses();});
   const nums=document.createElement("div");nums.style.display="flex";nums.style.gap="5px";nums.append(input,document.createTextNode("/"),target);
   const counts=document.createElement("div");counts.append(numbers,breakdown);
-  controls.append(counts,nums,plus);card.append(title,meta,bar,controls);grid.appendChild(card);
+  if(c.id==="run"||c.id==="exams"){breakdown.textContent="由每日打卡自动累计";controls.append(counts);}else{target.disabled=true;controls.append(counts,nums,plus);}card.append(title,meta,bar,controls);grid.appendChild(card);
  });
 }
 function setTab(tab){
@@ -434,14 +611,14 @@ function setTab(tab){
 function renderAll(){renderToday();if(activeTab==="calendar")renderCalendar();if(activeTab==="courses")renderCourses();}
 function shiftDate(n){const d=dateObj(selected);d.setDate(d.getDate()+n);const s=iso(d);if(validDate(s)){chooseDate(s);}}
 function monthShift(n){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+n,1);renderCalendar();}
-$("datePicker").addEventListener("change",e=>{if(validDate(e.target.value)){chooseDate(e.target.value);}else{e.target.value=selected;showToast("请选择12月4日至1月15日之间的日期");}});
+$("datePicker").addEventListener("change",e=>{if(validDate(e.target.value)){chooseDate(e.target.value);}else{e.target.value=selected;showToast("请选择有效的复习日期");}});
 $("prevDay").addEventListener("click",()=>shiftDate(-1));$("nextDay").addEventListener("click",()=>shiftDate(1));
 $("addTask").addEventListener("click",addTask);$("newTask").addEventListener("keydown",e=>{if(e.key==="Enter")addTask();});
 $("prevMonth").addEventListener("click",()=>monthShift(-1));$("nextMonth").addEventListener("click",()=>monthShift(1));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.goto)));
 $("exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="study-days-backup.json";a.click();URL.revokeObjectURL(url);showToast("备份文件已导出");});
-$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses || (s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses),courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
+$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
 $("resetData").addEventListener("click",()=>{if(!confirm("确定恢复初始数据吗？这会清除当前浏览器中的打卡记录。建议先导出备份。"))return;localStorage.removeItem(STORE);state=loadState();renderAll();showToast("已恢复初始数据");});
 renderDailyQuote();
 window.addEventListener("focus", renderDailyQuote);
