@@ -192,7 +192,16 @@ function renderDailyQuote() {
 }
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const splitCount=(total,days,index)=>Math.floor((index+1)*total/days)-Math.floor(index*total/days);
-const coursesDefault=[{"id":"probability","name":"概率论视频","unit":"个","target":71,"current":0},{"id":"calculus","name":"微积分视频","unit":"个","target":20,"current":0},{"id":"macro","name":"宏观经济学视频","unit":"个","target":17,"current":0},{"id":"stats","name":"统计学笔记学习","unit":"份","target":9,"current":0},{"id":"workbook","name":"会计学习题集","unit":"%","target":100,"current":0},{"id":"run","name":"校园乐跑","unit":"次","target":2,"current":0},{"id":"information","name":"信息经济学背诵","unit":"天","target":3,"current":0},{"id":"finance","name":"财政学背诵","unit":"天","target":3,"current":0},{"id":"digital","name":"数字经济学背诵","unit":"天","target":3,"current":0},{"id":"exams","name":"期末考试","unit":"门","target":9,"current":0}];
+const coursesDefault=[{"id":"probability","name":"概率论视频","unit":"个","target":55,"current":0},{"id":"calculus","name":"框框老师微积分网课","unit":"个","target":28,"current":0},{"id":"macro","name":"宏观经济学视频","unit":"个","target":17,"current":0},{"id":"stats","name":"统计学笔记学习","unit":"份","target":9,"current":0},{"id":"workbook","name":"会计学习题集","unit":"%","target":100,"current":0},{"id":"run","name":"校园乐跑","unit":"次","target":2,"current":0},{"id":"information","name":"信息经济学背诵","unit":"天","target":3,"current":0},{"id":"finance","name":"财政学背诵","unit":"天","target":3,"current":0},{"id":"digital","name":"数字经济学背诵","unit":"天","target":3,"current":0},{"id":"exams","name":"期末考试","unit":"门","target":9,"current":0},{"id":"fast","name":"概率论速成课","target":270,"unit":"分钟","current":0},{"id":"calcAll","name":"微积分全部任务","target":36,"unit":"项","current":0}];
+const mathPlan={"2026-12-30":[["math-p-1-1","概率论：1-1"],["math-p-1-2","概率论：1-2"],["math-p-1-3","概率论：1-3"],["math-p-1-4","概率论：1-4"],["math-p-1-5","概率论：1-5"]],"2027-01-02":[["math-p-1-6","概率论：1-6 条件概率"],["math-p-1-7","概率论：1-7"],["math-p-1-8","概率论：1-8"],["math-p-1-9","概率论：1-9"],["math-p-2-1","概率论：2-1"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-0","微积分：1.2 数列极限（一）"],["math-c-v-1","微积分：1.2 数列极限（二）"],["math-c-v-2","微积分：1.3 函数极限（一）"],["math-c-v-3","微积分：1.3 函数极限（二）"],["math-c-v-4","微积分：1.4 无穷小与无穷大＋当日随堂练习"]],"2027-01-03":[["math-p-2-2","概率论：2-2"],["math-p-2-3","概率论：2-3"],["math-p-2-4","概率论：2-4"],["math-p-2-5","概率论：2-5"],["math-p-2-6","概率论：2-6"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-5","微积分：1.5 极限的运算法则"],["math-c-v-6","微积分：1.6 极限存在准则与两个重要极限"],["math-c-v-7","微积分：1.7 无穷小的比较"],["math-c-v-8","微积分：1.8 函数的连续性与间断点"],["math-c-v-9","微积分：1.9 闭区间上连续函数的性质"],["math-c-e-0","微积分：第二章练习"]],"2027-01-04":[["math-p-2-7","概率论：2-7"],["math-p-2-8","概率论：2-8"],["math-p-2-9","概率论：2-9"],["math-p-2-10","概率论：2-10"],["math-p-2-11","概率论：2-11"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-10","微积分：2.1 导数概念"],["math-c-v-11","微积分：2.2 函数的求导法则"],["math-c-v-12","微积分：2.3 高阶导数"],["math-c-v-13","微积分：2.4 隐函数及参数方程所确定的函数求导"],["math-c-v-14","微积分：2.5 函数的微分"],["math-c-e-0","微积分：第三章练习"],["math-c-e-1","微积分：幂指函数求导（网课已覆盖可直接勾选）"]],"2027-01-05":[["math-p-2-12","概率论：2-12"],["math-p-2-13","概率论：2-13"],["math-p-3-1","概率论：3-1"],["math-p-3-2","概率论：3-2"],["math-p-3-3","概率论：3-3"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-15","微积分：3.1 微分中值定理（一）"],["math-c-v-16","微积分：3.1 微分中值定理（二）"],["math-c-v-17","微积分：3.2 洛必达法则＋当日随堂练习"]],"2027-01-06":[["math-p-3-4","概率论：3-4"],["math-p-3-5","概率论：3-5"],["math-p-3-6","概率论：3-6"],["math-p-3-7","概率论：3-7"],["math-p-3-8","概率论：3-8"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-18","微积分：3.4 函数单调性与凹凸性"],["math-c-v-19","微积分：3.5 函数的极值与最值"],["math-c-v-20","微积分：3.6 渐近线与函数作图"],["math-c-e-0","微积分：第四章练习"],["math-c-e-1","微积分：导数的经济应用"]],"2027-01-07":[["math-p-3-9","概率论：3-9"],["math-p-3-10","概率论：3-10"],["math-p-3-11","概率论：3-11"],["math-p-3-12","概率论：3-12（仅学考纲范围）"],["math-p-3-13","概率论：3-13"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-21","微积分：4.1 不定积分的概念与性质"],["math-c-v-22","微积分：4.2 换元积分法（一）"],["math-c-v-23","微积分：4.2 换元积分法（二）"],["math-c-v-24","微积分：4.3 分部积分法"],["math-c-e-0","微积分：第五章练习"]],"2027-01-08":[["math-p-3-14","概率论：3-14"],["math-p-4-1","概率论：4-1"],["math-p-4-2","概率论：4-2"],["math-p-4-3","概率论：4-3"],["math-p-4-4","概率论：4-4"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"],["math-c-v-25","微积分：6.1 微分方程的概念"],["math-c-v-26","微积分：6.2 可分离变量的微分方程"],["math-c-v-27","微积分：6.4 一阶线性微分方程"],["math-c-e-0","微积分：第九章练习"],["math-c-e-1","微积分：期末模拟卷"]],"2027-01-09":[["math-p-4-5","概率论：4-5"],["math-p-4-6","概率论：4-6"],["math-p-4-7","概率论：4-7"],["math-p-4-8","概率论：4-8"],["math-p-4-9","概率论：4-9"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"]],"2027-01-10":[["math-p-5-1","概率论：5-1"],["math-p-5-2","概率论：5-2"],["math-p-6-1","概率论：6-1"],["math-p-6-3","概率论：6-3"],["math-p-6-4","概率论：6-4"],["math-fast","概率论速成课：0:00—1:30（90分钟，超纲可跳过）"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"]],"2027-01-11":[["math-p-6-5","概率论：6-5（仅学考纲范围）"],["math-p-6-6","概率论：6-6"],["math-p-7-1","概率论：7-1"],["math-p-7-2","概率论：7-2"],["math-p-7-3","概率论：7-3 估计量的评价标准（仅学考纲范围）"],["math-fast","概率论速成课：1:30—3:00（90分钟，超纲可跳过）"],["math-practice","概率论：配套练习（每个计算知识点做2—4道典型题，概念题可酌减）"]],"2027-01-12":[["math-fast","概率论速成课：3:00—4:30（90分钟，超纲可跳过）"],["math-mixed","概率论：综合刷题"],["math-formula","概率论：公式巩固"]]};
+
+function seedChecks(checks={}){
+ const day=checks["2026-12-30"]??={};
+ for(let i=1;i<=5;i++) day["math-p-1-"+i]??=true;
+ return checks;
+}
+function oldMath(text){return /^(概率论|微积分)：/.test(text)}
+
 const restartDate="2026-12-30", previousStart="2026-12-23", runDeadline="2027-01-02", runId="run-dec30";
 let state=loadState();
 function localPlanDate() {
@@ -210,8 +219,8 @@ function syncToday() {
  if(followToday && selected!==localPlanDate()) chooseDate(localPlanDate(),true);
 }
 function loadState(){
- try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
- return {checks:{},custom:{},edits:{},moved:{},courses:applyCoursePlan(coursesDefault)};
+ try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);return {checks:seedChecks(s.checks||{}),oldMathCourses:s.oldMathCourses??s.courses?.filter(c=>["probability","calculus"].includes(c.id)),custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses||coursesDefault)};}}catch(e){}
+ return {checks:seedChecks(),custom:{},edits:{},moved:{},courses:applyCoursePlan(coursesDefault)};
 }
 function save(){localStorage.setItem(STORE,JSON.stringify(state));}
 function showToast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
@@ -423,8 +432,13 @@ const removedPresetTasks = new Set([
 ]);
 function plannedTasks(date) {
  const exams=(examSchedule[date]||[]).map(text=>"考试："+text);
- if(date>=restartDate) return (latestPlan[date]||[]).map((text,index)=>
-  makeTask("plan-dec30-"+(index+1),text,taskCategory(text)));
+ if(date>=restartDate){
+  const tasks=(latestPlan[date]||[]).map((text,index)=>makeTask("plan-dec30-"+(index+1),text,taskCategory(text)));
+  const other=tasks.filter(t=>!oldMath(t.text));
+  const pos=other.findIndex(t=>t.category!=="考试");
+  other.splice(pos<0?other.length:pos,0,...(mathPlan[date]||[]).map(([id,text])=>makeTask(id,text,"数学与计算")));
+  return other;
+ }
  if(date>=previousStart) return (previousPlan[date]||[]).map((text,index)=>
   makeTask("plan-dec23-"+(index+1),text,taskCategory(text)));
  if(date>="2026-12-17") return exams.concat(historyPlan[date]||[]).map((text,index)=>
@@ -448,6 +462,7 @@ function defaultTasks(date) {
 function applyCoursePlan(courses) {
  return coursesDefault.map(c=>{
   const old=courses.find(item=>item.id===c.id);
+  if(["calculus","probability","fast","calcAll"].includes(c.id))return {...c,planStart:"2027-01-02",current:old?.planStart==="2027-01-02"?old.current:0};
   return old?.planStart===restartDate ? {...c,current:Math.max(0,Number(old.current)||0),planStart:restartDate} : {...c,planStart:restartDate};
  });
 }
@@ -458,9 +473,9 @@ function getTasks(date){
   return {...x,text:edited&&edited.text!==undefined?edited.text:x.text.replace(/^轻量检查学习进度，保证休息$/,"保证休息"),done:!!(state.checks[date]&&state.checks[date][x.id])};
  });
  const custom=(state.custom[date]||[]).map(x=>({...x,done:!!(state.checks[date]&&state.checks[date][x.id])}));
- const incoming = Object.entries(state.moved).filter(([origin,move]) => move.date===date && (/\|(?:plan-dec30-|custom-)/.test(origin) || (date<restartDate && /\|plan-dec23-/.test(origin))))
+ const incoming = Object.entries(state.moved).filter(([origin,move]) => move.date===date && (/\|(?:plan-dec30-|math-|custom-)/.test(origin) || (date<restartDate && /\|plan-dec23-/.test(origin))))
   .flatMap(([key,move]) => {
-   if (removedPresetTasks.has(key)) return [];
+   if (removedPresetTasks.has(key)|| (key.includes("|plan-dec30-") && oldMath(latestPlan[key.split("|")[0]]?.[Number(key.split("-").pop())-1]))) return [];
    const id="moved-"+key, edit=state.edits[date+"|"+id];
    return edit?.text === "" ? [] : [{...move.task,id,origin:key,text:edit?.text ?? move.task.text,done:!!state.checks[date]?.[id]}];
   });
@@ -544,6 +559,11 @@ function checklistProgress() {
   const tasks=plannedTasks(date);
   for(const {id,text} of tasks){
    if(!taskCompleted(date,id))continue;
+   if(id.startsWith("math-p-")) totals.probability=(totals.probability||0)+1;
+   if(id==="math-fast") totals.fast=(totals.fast||0)+90;
+   if(id.startsWith("math-c-")) totals.calcAll=(totals.calcAll||0)+1;
+   if(id.startsWith("math-c-v-")) totals.calculus=(totals.calculus||0)+1;
+   if(id.startsWith("math-"))continue;
    const weight=taskWeight(text);
    if(weight) totals[weight[0]]=(totals[weight[0]]||0)+weight[1];
   }
@@ -556,6 +576,7 @@ function checklistProgress() {
  return totals;
 }
 function progressPercent(current, target) {
+ if(target===55)return clamp(Number((current*100/target).toFixed(2)),0,100);
  return target ? clamp(Math.round(current / target * 100), 0, 100) : 0;
 }
 function renderMiniCourses(){const linked=checklistProgress();const el=$("miniCourses");el.innerHTML="";state.courses.slice(0,5).forEach(c=>{const current=Math.min(c.target,c.current+(linked[c.id]||0));const row=document.createElement("div");row.className="course-mini";const left=document.createElement("div");left.innerHTML="<b>"+escapeHtml(c.name)+"</b><br><span>"+current+" / "+(c.target||"未设目标")+"</span>";const right=document.createElement("span");right.textContent=c.target?progressPercent(current,c.target)+"%":"待设置";row.append(left,right);el.appendChild(row);});}
@@ -618,7 +639,7 @@ $("prevMonth").addEventListener("click",()=>monthShift(-1));$("nextMonth").addEv
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.goto)));
 $("exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="study-days-backup.json";a.click();URL.revokeObjectURL(url);showToast("备份文件已导出");});
-$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:s.checks||{},custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
+$("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(reader.result);if(!s||typeof s!=="object"||!Array.isArray(s.courses))throw new Error("格式不正确");state={checks:seedChecks(s.checks||{}),oldMathCourses:s.oldMathCourses??s.courses?.filter(c=>["probability","calculus"].includes(c.id)),custom:s.custom||{},edits:s.edits||{},moved:s.moved||{},priorCourses:s.priorCourses||[],previousPlanCourses:s.previousPlanCourses||(s.courses?.some(c=>c.planStart===restartDate)?[]:s.courses)||[],courses:applyCoursePlan(s.courses)};save();renderAll();showToast("备份导入成功");}catch(err){showToast("导入失败，请检查备份文件");}e.target.value="";};reader.readAsText(file);});
 $("resetData").addEventListener("click",()=>{if(!confirm("确定恢复初始数据吗？这会清除当前浏览器中的打卡记录。建议先导出备份。"))return;localStorage.removeItem(STORE);state=loadState();renderAll();showToast("已恢复初始数据");});
 renderDailyQuote();
 window.addEventListener("focus", renderDailyQuote);
